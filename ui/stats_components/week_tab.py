@@ -46,9 +46,9 @@ class WeekStatsTab(QWidget):
         
         # Add 7 circle progress indicators
         self.week_circle_indicator = DayCircleIndicator(
-            active_color="#4CE0B3",    # Completed circles use green
-            inactive_color="#263241", # Unstarted circles use gray
-            partial_color="#244C45"    # Partially completed circles use dark green
+            active_color="#A3E635",    # Completed circles use lime green
+            inactive_color="#262D38", # Unstarted circles use dark charcoal
+            partial_color="#3A4D20"    # Partially completed circles use muted lime
         )
         summary_layout.addWidget(self.week_circle_indicator, 1, 1)
         
@@ -86,6 +86,7 @@ class WeekStatsTab(QWidget):
         self.table_headers = [T.get("exercise_type"), T.get("count_completed")]
         for col, header in enumerate(self.table_headers):
             self.week_stats_table.setHorizontalHeaderItem(col, QTableWidgetItem(header))
+        self.week_circle_indicator.refresh_labels()
         
         # If there's saved data, use it directly to refill the table
         if hasattr(self, 'last_exercise_data') and self.last_exercise_data:
@@ -96,8 +97,8 @@ class WeekStatsTab(QWidget):
                     # Update exercise name
                     exercise_name = self.exercise_name_map[exercise_code]
                     name_item = QTableWidgetItem(exercise_name)
-                    color = self.exercise_colors.get(exercise_name, "#3498db")
-                    name_item.setBackground(QColor(color).lighter(180))
+                    color = self.exercise_colors.get(exercise_code, self.exercise_colors.get(exercise_name, "#A3E635"))
+                    name_item.setForeground(QColor(color))
                     self.week_stats_table.setItem(row, 0, name_item)
                     
                     # Add count
@@ -189,8 +190,8 @@ class WeekStatsTab(QWidget):
                         # Exercise type
                         exercise_name = self.exercise_name_map[exercise_code]
                         name_item = QTableWidgetItem(exercise_name)
-                        color = self.exercise_colors.get(exercise_name, "#3498db")
-                        name_item.setBackground(QColor(color).lighter(180))
+                        color = self.exercise_colors.get(exercise_code, self.exercise_colors.get(exercise_name, "#A3E635"))
+                        name_item.setForeground(QColor(color))
                         self.week_stats_table.setItem(row, 0, name_item)
                         
                         # Completion count

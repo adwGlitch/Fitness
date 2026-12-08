@@ -8,8 +8,11 @@ from PyQt5.QtCore import Qt, QThread, pyqtSignal
 class VideoThread(QThread):
     """Video stream processing thread to avoid UI freezing"""
     change_pixmap_signal = pyqtSignal(np.ndarray, object, float)
+    camera_error_signal = pyqtSignal(str)
+    camera_ready_signal = pyqtSignal(dict)
+    video_ended_signal = pyqtSignal()
     
-    def __init__(self, camera_id=0, rotate=True, display_width=1280, display_height=720, inference_width=640, inference_height=360):
+    def __init__(self, camera_id=0, rotate=False, display_width=1280, display_height=720, inference_width=640, inference_height=360):
         super().__init__()
         self.camera_id = camera_id
         self.rotate = rotate
@@ -27,9 +30,10 @@ class VideoThread(QThread):
         self.inference_height = inference_height
         self._logged_frame_shape = False
         self.max_emit_fps = 30
-        self.debug_camera_stats = os.environ.get("GOOD_GYM_CAMERA_DEBUG") == "1"
+        self.debug_camera_stats = os.environ.get("GOOD_GYM_CAMERA_DEBUG") == "1" or os.environ.get("FORMFIT_CAMERA_DEBUG") == "1"
         self._pending_lock = Lock()
         self._ui_frame_pending = False
+        self.cap = None
 
     def set_camera(self, camera_id):
         """Switch camera"""
@@ -214,30 +218,51 @@ class VideoThread(QThread):
     def run(self):
         """Main thread loop"""
         # Open video source based on mode (camera or file)
+        self.cap = None
         if self.is_camera:
             if not self._open_best_camera_capture():
-                print(f"Error: Cannot open camera {self.camera_id}")
+                msg = (
+                    f"Unable to access camera {self.camera_id}. "
+                    "Please check camera permissions, close other apps using the camera, or choose another camera/video file."
+                )
+                print(f"Error: {msg}")
+                self.camera_error_signal.emit(msg)
                 return
             
+            actual_w = int(self.cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+            actual_h = int(self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
             actual_fps = self.cap.get(cv2.CAP_PROP_FPS)
             print(
                 f"Camera opened: ID={self.camera_id}, "
-                f"display_resolution={int(self.cap.get(cv2.CAP_PROP_FRAME_WIDTH))}x{int(self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT))}, "
+                f"display_resolution={actual_w}x{actual_h}, "
                 f"reported_fps={actual_fps:.1f}"
             )
+            self.camera_ready_signal.emit({
+                "camera_id": self.camera_id,
+                "width": actual_w,
+                "height": actual_h,
+                "fps": actual_fps,
+                "is_camera": True,
+            })
         else:
             # Open video file
-            if not os.path.exists(self.video_file):
-                print(f"Error: Video file does not exist {self.video_file}")
+            if not self.video_file or not os.path.exists(self.video_file):
+                msg = f"Video file not found: {self.video_file}"
+                print(f"Error: {msg}")
+                self.camera_error_signal.emit(msg)
                 return
                 
             self.cap = cv2.VideoCapture(self.video_file)
             if not self.cap.isOpened():
-                print(f"Error: Cannot open video file {self.video_file}")
+                msg = f"Cannot open video file: {self.video_file}"
+                print(f"Error: {msg}")
+                self.camera_error_signal.emit(msg)
                 return
                 
             video_name = os.path.basename(self.video_file)
-            print(f"Video file opened: {video_name}, resolution={int(self.cap.get(cv2.CAP_PROP_FRAME_WIDTH))}x{int(self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT))}")
+            actual_w = int(self.cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+            actual_h = int(self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+            print(f"Video file opened: {video_name}, resolution={actual_w}x{actual_h}")
             
             # Get actual frame rate (may differ from requested)
             real_fps = int(self.cap.get(cv2.CAP_PROP_FPS))
@@ -247,6 +272,13 @@ class VideoThread(QThread):
             # Limit maximum frame rate to 30fps
             self.fps = min(real_fps, 30)
             print(f"Frame rate: original {real_fps}fps, current display {self.fps}fps")
+            self.camera_ready_signal.emit({
+                "camera_id": video_name,
+                "width": actual_w,
+                "height": actual_h,
+                "fps": self.fps,
+                "is_camera": False,
+            })
         
         # Initialize FPS calculation
         read_frame_count = 0
@@ -258,9 +290,11 @@ class VideoThread(QThread):
         emit_interval = 1 / max(self.max_emit_fps, 1)
         
         # Run flag
+        consecutive_read_errors = 0
         while self._run_flag:
             ret, frame = self.cap.read()
             if ret:
+                consecutive_read_errors = 0
                 now = time.perf_counter()
                 read_frame_count += 1
                 stats_elapsed = now - stats_start
@@ -324,8 +358,18 @@ class VideoThread(QThread):
                         if not self.video_ended:
                             print("Video playback completed, stopped at last frame")
                             self.video_ended = True
+                            self.video_ended_signal.emit()
+                        time.sleep(0.1)
                 else:
-                    print("Warning: Cannot read video frame")
+                    consecutive_read_errors += 1
+                    if consecutive_read_errors == 1 or consecutive_read_errors % 20 == 0:
+                        print("Warning: Cannot read video frame")
+                    if consecutive_read_errors >= 35:
+                        self.camera_error_signal.emit(
+                            f"Lost frame stream from camera {self.camera_id}. Check camera connection or permissions."
+                        )
+                        break
+                    time.sleep(0.05)
             
             # Camera reads are already paced by hardware/driver. Extra sleeping
             # here can cut live camera FPS far below the requested value.
@@ -333,7 +377,8 @@ class VideoThread(QThread):
                 time.sleep(1 / self.fps)
         
         # Release resources
-        self.cap.release()
+        if self.cap is not None:
+            self.cap.release()
     
     def stop(self):
         """Stop thread"""

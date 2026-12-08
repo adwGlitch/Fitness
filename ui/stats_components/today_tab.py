@@ -190,7 +190,7 @@ class TodayProgressTab(QWidget):
         # Total label
         total_label = QLabel(T.get("total_completion").format(count=0))
         total_label.setAlignment(Qt.AlignCenter)
-        total_label.setStyleSheet("color: #E8EEF5; margin: 10px 0; padding: 10px; background-color: #101720; border: 1px solid #263241; border-radius: 8px; font-size: 18pt; font-weight: bold;")
+        total_label.setStyleSheet("color: #F5F7FA; margin: 10px 0; padding: 10px; background-color: #10141A; border: 1px solid #262D38; border-radius: 8px; font-size: 16pt; font-weight: bold;")
         total_layout.addWidget(total_label)
         
         # Record reference
@@ -226,21 +226,21 @@ class TodayProgressTab(QWidget):
             # Update visual feedback based on completion status
             if progress >= 100:
                 # Completed state - use success green progress bar
-                self.progress_bars[exercise_code].setStyleSheet(f"""
-                    QProgressBar {{
-                        border: 1px solid #2A3644;
+                self.progress_bars[exercise_code].setStyleSheet("""
+                    QProgressBar {
+                        border: 1px solid #262D38;
                         border-radius: 8px;
                         text-align: center;
                         font-family: 'Segoe UI', 'Microsoft YaHei UI';
                         font-size: 13px;
                         font-weight: bold;
-                        color: #C8D3DE;
-                        background-color: #101720;
-                    }}
-                    QProgressBar::chunk {{
-                        background-color: #4CE0B3;
+                        color: #F5F7FA;
+                        background-color: #10141A;
+                    }
+                    QProgressBar::chunk {
+                        background-color: #A3E635;
                         border-radius: 7px;
-                    }}
+                    }
                 """)
             else:
                 # In progress state - use original color
@@ -270,14 +270,15 @@ class TodayProgressTab(QWidget):
         if exercise_name_map:
             self.exercise_name_map = exercise_name_map
             
-            # Update color mapping
-            new_exercise_colors = {}
+            # Update color mapping keeping both code & localized display keys
+            from ..styles import AppStyles
+            new_exercise_colors = dict(AppStyles.EXERCISE_COLORS)
             for code, name in self.exercise_name_map.items():
-                # Use code directly as key, not name
-                if code in self.exercise_colors:
+                if code in new_exercise_colors:
+                    new_exercise_colors[name] = new_exercise_colors[code]
+                elif code in self.exercise_colors:
                     new_exercise_colors[name] = self.exercise_colors[code]
-                    
-            # Update color dictionary
+                    new_exercise_colors[code] = self.exercise_colors[code]
             self.exercise_colors = new_exercise_colors
         
         # Update component titles

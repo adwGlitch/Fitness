@@ -10,8 +10,8 @@ $WorkRoot = Join-Path $BuildRoot "work"
 $DistRoot = Join-Path $BuildRoot "dist"
 $SpecRoot = Join-Path $BuildRoot "spec"
 $ReleaseRoot = Join-Path $ProjectRoot "release"
-$PortableRoot = Join-Path $ReleaseRoot "Good-GYM-Portable"
-$ZipPath = Join-Path $ReleaseRoot "Good-GYM-Portable.zip"
+$PortableRoot = Join-Path $ReleaseRoot "FormFit-AI-Portable"
+$ZipPath = Join-Path $ReleaseRoot "FormFit-AI-Portable.zip"
 $AssetsDir = Join-Path $ProjectRoot "assets"
 $ModelsDir = Join-Path $ProjectRoot "models"
 $ExercisesFile = Join-Path $ProjectRoot "data\exercises.json"
@@ -49,7 +49,7 @@ $args = @(
     "--noconfirm",
     "--windowed",
     "--onedir",
-    "--name", "Good-GYM",
+    "--name", "FormFit-AI",
     "--distpath", $DistRoot,
     "--workpath", $WorkRoot,
     "--specpath", $SpecRoot,
@@ -88,9 +88,9 @@ try {
         throw "PyInstaller failed with exit code $LASTEXITCODE"
     }
 
-    $AppDir = Join-Path $DistRoot "Good-GYM"
-    if (-not (Test-Path -LiteralPath (Join-Path $AppDir "Good-GYM.exe"))) {
-        throw "PyInstaller did not produce Good-GYM.exe"
+    $AppDir = Join-Path $DistRoot "FormFit-AI"
+    if (-not (Test-Path -LiteralPath (Join-Path $AppDir "FormFit-AI.exe"))) {
+        throw "PyInstaller did not produce FormFit-AI.exe"
     }
 
     $ExternalDataDir = Join-Path $AppDir "data"
@@ -100,7 +100,7 @@ try {
     New-Item -ItemType Directory -Force -Path $PortableRoot | Out-Null
     Copy-Item -LiteralPath $AppDir -Destination $PortableRoot -Recurse -Force
 
-    $ArchiveSource = Join-Path $PortableRoot "Good-GYM"
+    $ArchiveSource = Join-Path $PortableRoot "FormFit-AI"
     $Compressed = $false
     for ($Attempt = 1; $Attempt -le 3 -and -not $Compressed; $Attempt++) {
         try {

@@ -1,149 +1,85 @@
-"""
-模式管理模块 - 负责不同模式之间的切换
-"""
+"""Mode & Navigation manager for FormFit AI's 5-section workspace."""
 
-from PyQt5.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout
 from PyQt5.QtCore import QTimer
 from core.translations import Translations as T
 
+
 class ModeManager:
-    """模式管理器类"""
-    
+    """Handles navigation across Dashboard, Live Training, Exercise Library, Workout History, and Settings."""
+
     def __init__(self, main_window):
         self.main_window = main_window
 
+    def navigate(self, page_key):
+        """Switch cleanly to the requested application section and manage camera resources."""
+        page_map = {
+            "dashboard": self.main_window.dashboard_page,
+            "training": self.main_window.live_training_page,
+            "library": self.main_window.exercise_library_page,
+            "history": self.main_window.workout_history_page,
+            "settings": self.main_window.profile_settings_page,
+        }
+        target = page_map.get(page_key)
+        if target is None:
+            return
+
+        prev_page = getattr(self.main_window, "current_page", "dashboard")
+        self.main_window.current_page = page_key
+
+        # Stop live camera when leaving Live Training so hardware & CPU stay idle
+        if prev_page == "training" and page_key != "training":
+            if getattr(self.main_window, "session_state", "ready") == "active":
+                self.main_window.pause_session()
+            if hasattr(self.main_window, "video_thread") and self.main_window.video_thread.isRunning():
+                self.main_window.video_thread.stop()
+
+        self.main_window.content_stack.setCurrentWidget(target)
+
+        # Sync left sidebar active state
+        for key, btn in getattr(self.main_window, "nav_buttons", {}).items():
+            btn.setChecked(key == page_key)
+
+        # Sync top header title
+        if hasattr(self.main_window, "update_header_for_page"):
+            self.main_window.update_header_for_page(page_key)
+
+        # Page-specific refresh / activation
+        is_training = page_key == "training"
+        if hasattr(self.main_window, "toggle_skeleton_action"):
+            self.main_window.toggle_skeleton_action.setEnabled(is_training)
+        if hasattr(self.main_window, "toggle_rotation_action"):
+            self.main_window.toggle_rotation_action.setEnabled(is_training)
+        if hasattr(self.main_window, "toggle_mirror_action"):
+            self.main_window.toggle_mirror_action.setEnabled(is_training)
+
+        if page_key == "dashboard":
+            self.main_window.dashboard_page.refresh_data()
+            self.main_window.statusBar.showMessage(T.get("nav_dashboard"))
+        elif page_key == "training":
+            if hasattr(self.main_window, "video_display") and not self.main_window.video_thread.isRunning():
+                if self.main_window.is_camera_source:
+                    cam_id = getattr(self.main_window, "current_camera_id", 0)
+                    self.main_window.video_display.show_loading_state(
+                        f"Connecting to Camera {cam_id}...",
+                        "Starting real-time RTMPose tracking engine.",
+                    )
+                    self.main_window.setup_video_thread()
+                QTimer.singleShot(180, self.main_window.start_video)
+            self.main_window.statusBar.showMessage(T.get("switched_to_workout"))
+        elif page_key == "library":
+            self.main_window.exercise_library_page.refresh_exercises()
+            self.main_window.statusBar.showMessage(T.get("nav_exercise_library"))
+        elif page_key == "history":
+            self.main_window.update_today_stats()
+            self.main_window.update_stats_overview()
+            self.main_window.workout_history_page.refresh_all()
+            self.main_window.statusBar.showMessage(T.get("switched_to_stats"))
+        elif page_key == "settings":
+            self.main_window.profile_settings_page.load_from_state()
+            self.main_window.statusBar.showMessage(T.get("nav_settings"))
+
     def switch_to_workout_mode(self):
-        """Switch to the camera training workspace."""
-        if self.main_window.video_thread.isRunning():
-            self.main_window.video_thread.stop()
-            self.main_window.video_thread.wait()
-
-        self.main_window.setup_video_thread()
-        self.main_window.video_display.setVisible(True)
-        if hasattr(self.main_window, "control_scroll"):
-            self.main_window.control_scroll.setVisible(True)
-        if hasattr(self.main_window, "control_panel"):
-            self.main_window.control_panel.setVisible(True)
-        if hasattr(self.main_window, "status_rail"):
-            self.main_window.status_rail.setVisible(True)
-        self.main_window.workout_view.setVisible(True)
-        self.main_window.content_stack.setCurrentWidget(self.main_window.workout_view)
-
-        self.main_window.toggle_skeleton_action.setEnabled(True)
-        self.main_window.toggle_rotation_action.setEnabled(True)
-
-        QTimer.singleShot(500, self.main_window.start_video)
-        self.main_window.statusBar.showMessage(T.get("switched_to_workout"))
+        self.navigate("training")
 
     def switch_to_stats_mode(self):
-        """Switch to the statistics workspace."""
-        self.main_window.video_thread.stop()
-
-        if hasattr(self.main_window, "stats_panel"):
-            self.main_window.content_stack.setCurrentWidget(self.main_window.stats_panel)
-            self.main_window.stats_panel.setVisible(True)
-
-        self.main_window.toggle_skeleton_action.setEnabled(False)
-        self.main_window.toggle_rotation_action.setEnabled(False)
-
-        self.main_window.update_today_stats()
-        self.main_window.update_stats_overview()
-        self.main_window.stats_panel.tabs.setCurrentIndex(0)
-        self.main_window.statusBar.showMessage(T.get("switched_to_stats"))
-    
-    def _switch_to_workout_mode_legacy(self):
-        """切换到运动模式（显示摄像头和控制面板）"""
-        
-        # 隐藏统计面板
-        if self.main_window.stats_panel.isVisible():
-            self.main_window.stats_panel.setVisible(False)
-        
-        # 等待视频线程完全停止
-        if self.main_window.video_thread.isRunning():
-            self.main_window.video_thread.stop()
-            self.main_window.video_thread.wait()  # 等待线程完全终止
-        
-        # 重新初始化视频线程
-        self.main_window.setup_video_thread()
-        
-        # 清除主布局
-        central_widget = self.main_window.centralWidget()
-        main_layout = central_widget.layout()
-        
-        # 清除所有现有部件
-        while main_layout.count():
-            item = main_layout.takeAt(0)
-            if item.widget():
-                widget = item.widget()
-                if widget == self.main_window.stats_panel:
-                    widget.setVisible(False)
-        
-        # 创建左侧区域（视频显示）
-        left_widget = QWidget()
-        left_layout = QVBoxLayout(left_widget)
-        left_layout.setContentsMargins(0, 0, 0, 0)
-        
-        # 添加视频显示区域
-        self.main_window.video_display.setVisible(True)
-        left_layout.addWidget(self.main_window.video_display)
-        
-        # 将左侧区域和控制面板添加到主布局
-        self.main_window.control_panel.setVisible(True)
-        main_layout.addWidget(left_widget, 7)  # 为左侧区域分配70%空间
-        main_layout.addWidget(self.main_window.control_panel, 3)  # 为控制面板分配30%空间
-        
-        # 启用相关菜单项
-        self.main_window.toggle_skeleton_action.setEnabled(True)
-        self.main_window.toggle_rotation_action.setEnabled(True)
-        
-        # 恢复视频显示高度
-        self.main_window.video_display.setMinimumHeight(400)
-        
-        # 开始视频处理
-        QTimer.singleShot(500, self.main_window.start_video)  # 延迟500ms后开始视频
-        
-        # 更新状态栏
-        self.main_window.statusBar.showMessage(T.get("switched_to_workout"))
-    
-    def _switch_to_stats_mode_legacy(self):
-        """切换到统计管理模式（全屏显示统计面板）"""
-        
-        # 隐藏视频显示区域和控制面板
-        self.main_window.video_display.setVisible(False)
-        self.main_window.control_panel.setVisible(False)
-        
-        # 停止视频源以节省资源
-        self.main_window.video_thread.stop()
-        
-        # 查找主界面中心部件
-        central_widget = self.main_window.centralWidget()
-        main_layout = central_widget.layout()
-        
-        # 清除现有布局中的左右部分
-        while main_layout.count():
-            item = main_layout.takeAt(0)
-            if item.widget():
-                widget = item.widget()
-                widget.setVisible(False)
-        
-        # 将统计面板直接添加到主布局
-        main_layout.addWidget(self.main_window.stats_panel)
-        
-        # 显示运动统计面板
-        self.main_window.stats_panel.setVisible(True)
-        
-        # 禁用相关菜单项
-        self.main_window.toggle_skeleton_action.setEnabled(False)
-        self.main_window.toggle_rotation_action.setEnabled(False)
-        
-        # 刷新统计数据
-        self.main_window.update_today_stats()
-        self.main_window.update_stats_overview()
-        
-        # 切换到"今日进度"标签页
-        self.main_window.stats_panel.tabs.setCurrentIndex(0)  
-        
-        # 更新状态栏
-        self.main_window.statusBar.showMessage(T.get("switched_to_stats"))
-    
- 
+        self.navigate("history")

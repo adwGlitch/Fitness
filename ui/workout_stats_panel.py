@@ -113,41 +113,10 @@ class WorkoutStatsPanel(QWidget):
         self.title_label.setStyleSheet(AppStyles.get_panel_title_style())
         self.layout.addWidget(self.title_label)
         
-        # Create tabs
+        # Create tabs (inherits FormFit AI global dark charcoal + lime stylesheet)
         self.tabs = QTabWidget()
         self.tabs.setTabPosition(QTabWidget.North)
         self.tabs.setTabShape(QTabWidget.Rounded)
-        self.tabs.setStyleSheet("""
-            QTabWidget::pane { 
-                border: 1px solid #263241;
-                border-radius: 8px;
-                padding: 14px; 
-                background-color: #141A22;
-            }
-            QTabBar::tab {
-                background-color: #111820; 
-                color: #9AA8B6;
-                border: 1px solid #263241;
-                border-bottom: none;
-                border-top-left-radius: 8px;
-                border-top-right-radius: 8px;
-                padding: 10px 18px;
-                margin-right: 3px;
-                font-family: 'Segoe UI', 'Microsoft YaHei UI';
-                font-size: 16px;
-                font-weight: bold;
-                min-width: 150px;
-            }
-            QTabBar::tab:selected {
-                background-color: #141A22;
-                border-bottom: 2px solid #4CE0B3;
-                color: #E8EEF5;
-            }
-            QTabBar::tab:hover:!selected {
-                background-color: #18222D;
-                color: #C8D3DE;
-            }
-        """)
         
         # Create statistics components
         self.today_progress_tab = TodayProgressTab(self.exercise_name_map, self.exercise_colors)

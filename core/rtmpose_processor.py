@@ -1,8 +1,33 @@
 import os
 import cv2
 import sys
+import ctypes
 import numpy as np
 import json
+
+
+def ensure_windows_msvc_runtime():
+    """Preload PyQt5-bundled MSVC runtime DLLs if missing from Windows System32."""
+    if os.name != "nt":
+        return
+    try:
+        import PyQt5
+        qt_bin = os.path.join(os.path.dirname(PyQt5.__file__), "Qt5", "bin")
+        if os.path.isdir(qt_bin):
+            if hasattr(os, "add_dll_directory"):
+                os.add_dll_directory(qt_bin)
+            for dll_name in ("msvcp140.dll", "msvcp140_1.dll"):
+                dll_path = os.path.join(qt_bin, dll_name)
+                if os.path.exists(dll_path):
+                    try:
+                        ctypes.WinDLL(dll_path)
+                    except OSError:
+                        pass
+    except Exception:
+        pass
+
+
+ensure_windows_msvc_runtime()
 from rtmlib import Wholebody, draw_skeleton
 
 class RTMPoseProcessor:
@@ -15,6 +40,7 @@ class RTMPoseProcessor:
         self.device = device
         self.backend = backend
         self.wholebody = None
+        self.last_confidence_scores = None
         
         # Initialize RTMPose model
         self.init_rtmpose(mode)
@@ -23,6 +49,11 @@ class RTMPoseProcessor:
         
         # Load exercise configurations for angle points
         self.exercise_configs = self.load_exercise_configs()
+
+    def reload_exercise_configs(self):
+        """Reload angle_point configs after exercises.json changes."""
+        self.exercise_configs = self.load_exercise_configs()
+        return self.exercise_configs
     
     def get_models_dir(self):
         """Get model file directory, compatible with development and packaged environments"""
@@ -154,8 +185,8 @@ class RTMPoseProcessor:
         self.init_rtmpose(self.current_mode)
         print(f"RTMPose processor updated to device: {device}")
     
-    def process_frame(self, frame, exercise_type):
-        """Process single frame for pose detection and exercise counting"""
+    def process_frame(self, frame, exercise_type, count_enabled=True):
+        """Process single frame for pose detection and optional exercise counting"""
         # Size check, resize if frame is too large
         h, w = frame.shape[:2]
         original_size = (w, h)
@@ -180,10 +211,12 @@ class RTMPoseProcessor:
             detected_keypoints, scores = self.wholebody(frame)
             
             # Process results
+            self.last_confidence_scores = None
             if detected_keypoints is not None and len(detected_keypoints) > 0:
                 # Get first person's keypoints (highest confidence)
                 keypoints = detected_keypoints[0]  # shape: (17, 2)
                 confidence_scores = scores[0] if scores is not None else None
+                self.last_confidence_scores = confidence_scores
                 
                 # Filter low confidence keypoints
                 if confidence_scores is not None:
@@ -195,7 +228,10 @@ class RTMPoseProcessor:
                     keypoints = keypoints / scale_factor
                 
                 # Get corresponding angle and joint points based on exercise type
-                current_angle, angle_point = self.get_exercise_angle(keypoints, exercise_type)
+                if count_enabled:
+                    current_angle, angle_point = self.get_exercise_angle(keypoints, exercise_type)
+                else:
+                    current_angle, angle_point = self.preview_exercise_angle(keypoints, exercise_type)
             
         except Exception as e:
             print(f"RTMPose processing failed: {e}")
@@ -224,23 +260,48 @@ class RTMPoseProcessor:
                 "pullup": self.exercise_counter.count_pullup
             }
             
-            # Get counting method
+            # Get counting method (preserving built-in wrappers + supporting custom exercises dynamically)
             count_method = count_method_map.get(exercise_type)
             if count_method:
                 current_angle = count_method(keypoints)
-                
-                # Get angle_point from config
-                if current_angle is not None and exercise_type in self.exercise_configs:
-                    angle_point_indices = self.exercise_configs[exercise_type].get('angle_point', [])
-                    if len(angle_point_indices) == 3:
-                        angle_point = [
-                            keypoints[angle_point_indices[0]],
-                            keypoints[angle_point_indices[1]],
-                            keypoints[angle_point_indices[2]]
-                        ]
+            elif exercise_type in self.exercise_counter.exercise_configs:
+                current_angle = self.exercise_counter.count_exercise(keypoints, exercise_type)
+
+            if current_angle is not None and exercise_type in self.exercise_configs:
+                angle_point_indices = self.exercise_configs[exercise_type].get('angle_point', [])
+                if len(angle_point_indices) == 3:
+                    angle_point = [
+                        keypoints[angle_point_indices[0]],
+                        keypoints[angle_point_indices[1]],
+                        keypoints[angle_point_indices[2]]
+                    ]
         except Exception as e:
             print(f"Error calculating exercise angle: {e}")
             
+        return current_angle, angle_point
+
+    def preview_exercise_angle(self, keypoints, exercise_type):
+        """Measure joint angle without incrementing rep counters (used when Ready/Paused)."""
+        current_angle = None
+        angle_point = None
+        try:
+            cfg = self.exercise_counter.exercise_configs.get(exercise_type)
+            if cfg:
+                kp = cfg.get("keypoints", {})
+                left = self.exercise_counter.calculate_angle(
+                    keypoints[kp["left"][0]], keypoints[kp["left"][1]], keypoints[kp["left"][2]]
+                )
+                right = self.exercise_counter.calculate_angle(
+                    keypoints[kp["right"][0]], keypoints[kp["right"][1]], keypoints[kp["right"][2]]
+                )
+                if left is not None and right is not None:
+                    current_angle = (left + right) / 2.0
+            if exercise_type in self.exercise_configs:
+                pts = self.exercise_configs[exercise_type].get("angle_point", [])
+                if len(pts) == 3:
+                    angle_point = [keypoints[pts[0]], keypoints[pts[1]], keypoints[pts[2]]]
+        except Exception:
+            pass
         return current_angle, angle_point
     
     def set_skeleton_visibility(self, show):

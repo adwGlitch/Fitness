@@ -1,8 +1,9 @@
-from PyQt5.QtWidgets import (QWidget, QLabel, QProgressBar, QTableWidget, 
+from PyQt5.QtWidgets import (QWidget, QLabel, QProgressBar, QTableWidget, QTableWidgetItem,
                              QHeaderView, QFrame, QGroupBox, QVBoxLayout, QHBoxLayout)
 from PyQt5.QtCore import Qt, QSize, QRectF
 from PyQt5.QtGui import QFont, QColor, QPainter, QPen, QBrush, QPainterPath
 import datetime
+from core.translations import Translations as T
 from ..styles import AppStyles
 
 class StyledGroupBox(QGroupBox):
@@ -54,8 +55,8 @@ class StyledProgressBar(QProgressBar):
 class DayCircleIndicator(QWidget):
     """Custom component with seven circles representing weekly fitness progress"""
     
-    def __init__(self, parent=None, days=7, active_color="#4CE0B3", inactive_color="#263241", 
-                 partial_color="#244C45"):
+    def __init__(self, parent=None, days=7, active_color="#A3E635", inactive_color="#262D38", 
+                 partial_color="#3A4D20"):
         super().__init__(parent)
         self.days = days  # Total days
         
@@ -68,12 +69,16 @@ class DayCircleIndicator(QWidget):
         self.inactive_color = inactive_color  # Not started circle color
         self.partial_color = partial_color    # Partially completed circle color
         
-        # Different weekday labels
-        self.day_labels = ["一", "二", "三", "四", "五", "六", "日"]
+        # Different weekday labels localized by language
+        self.day_labels = ["一", "二", "三", "四", "五", "六", "日"] if T.get_language() == "zh" else ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
         
         # Set layout and size
-        self.setMinimumHeight(50)
-        self.setMaximumHeight(80)
+        self.setMinimumHeight(56)
+        self.setMaximumHeight(82)
+
+    def refresh_labels(self):
+        self.day_labels = ["一", "二", "三", "四", "五", "六", "日"] if T.get_language() == "zh" else ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+        self.update()
         
     def setDaysProgress(self, completed, partial=0):
         """This is a backward compatibility method that sets progress using numbers
@@ -175,8 +180,8 @@ class MonthCalendarIndicator(QWidget):
     """Calendar-style component displaying monthly fitness progress"""
     
     def __init__(self, parent=None, days_in_month=31, columns=7, 
-                 active_color="#4CE0B3", inactive_color="#263241", 
-                 partial_color="#244C45"):
+                 active_color="#A3E635", inactive_color="#262D38", 
+                 partial_color="#3A4D20"):
         super().__init__(parent)
         self.days_in_month = days_in_month  # Days in month
         self.columns = columns  # Calendar columns (usually 7, corresponding to Monday to Sunday)
@@ -195,11 +200,15 @@ class MonthCalendarIndicator(QWidget):
         self.setMaximumHeight(250)
         
         # Weekday labels
-        self.weekday_labels = ["一", "二", "三", "四", "五", "六", "日"]
+        self.weekday_labels = ["一", "二", "三", "四", "五", "六", "日"] if T.get_language() == "zh" else ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
         
         # Calculate which weekday the first day of current month is
         today = datetime.date.today()
         self.first_day_weekday = datetime.date(today.year, today.month, 1).weekday()  # 0=Monday, 6=Sunday
+
+    def refresh_labels(self):
+        self.weekday_labels = ["一", "二", "三", "四", "五", "六", "日"] if T.get_language() == "zh" else ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+        self.update()
     
     def setDaysInMonth(self, days_in_month):
         """Set number of days in month"""
@@ -383,12 +392,12 @@ class StyledStatsTable(QTableWidget):
         
         # Add data
         for col, value in enumerate(data):
-            item = QTableWidget.QTableWidgetItem(str(value))
+            item = QTableWidgetItem(str(value))
             
             # Special handling for first column
             if col == 0 and exercise_colors and value in exercise_colors:
-                color = exercise_colors.get(value, "#3498db")
-                item.setBackground(QColor(color).lighter(180))
+                color = exercise_colors.get(value, "#A3E635")
+                item.setForeground(QColor(color))
             
             # Center alignment
             if col > 0:

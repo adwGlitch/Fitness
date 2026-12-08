@@ -8,7 +8,12 @@ class SoundManager(QObject):
     
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.enabled = True
         self.init_sounds()
+
+    def set_enabled(self, enabled):
+        """Enable or disable sound notifications."""
+        self.enabled = bool(enabled)
     
     def init_sounds(self):
         """Initialize all sound effects"""
@@ -51,13 +56,14 @@ class SoundManager(QObject):
     
     def play_count_sound(self):
         """Play count sound effect"""
-        if self.count_file_exists:
-            # Use count sound file
+        if self.enabled and self.count_file_exists:
+            # Reset position so rapid reps replay cleanly
+            self.count_sound.setPosition(0)
             self.count_sound.play()
     
     def play_milestone_sound(self, count):
         """Play milestone notification sound (e.g., special sound every 10 counts)"""
-        if count > 0 and count % 10 == 0:
+        if self.enabled and count > 0 and count % 10 == 0:
             if self.milestone_file_exists:
                 # Use milestone sound file
                 self.milestone_player.setPosition(0)  # Reset playback position
@@ -65,7 +71,7 @@ class SoundManager(QObject):
     
     def play_completion_sound(self):
         """Play completion notification sound (can be used after achieving specific goals)"""
-        if self.succeed_file_exists:
+        if self.enabled and self.succeed_file_exists:
             # Use success notification sound
             self.succeed_player.setPosition(0)  # Reset playback position
             self.succeed_player.play()

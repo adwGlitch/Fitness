@@ -110,9 +110,9 @@ class MonthStatsTab(QWidget):
         # Add calendar indicator
         self.month_calendar_indicator = MonthCalendarIndicator(
             days_in_month=self._get_days_in_month(),
-            active_color="#4CE0B3",     # Completed dates use green
-            inactive_color="#263241",  # Unstarted dates use gray
-            partial_color="#244C45"     # Partially completed dates use dark green
+            active_color="#A3E635",
+            inactive_color="#262D38",
+            partial_color="#3A4D20"
         )
         
         # Calculate which weekday the first day of current month is
@@ -261,6 +261,8 @@ class MonthStatsTab(QWidget):
         self.table_headers = [T.get("exercise_type"), T.get("count_completed")]
         for col, header in enumerate(self.table_headers):
             self.month_stats_table.setHorizontalHeaderItem(col, QTableWidgetItem(header))
+        self.month_label.setText(self.get_month_display_text())
+        self.month_calendar_indicator.refresh_labels()
         
         # If there's saved data, use it directly to refill the table
         if hasattr(self, 'last_exercise_data') and self.last_exercise_data:
@@ -271,8 +273,8 @@ class MonthStatsTab(QWidget):
                     # Update exercise name
                     exercise_name = self.exercise_name_map[exercise_code]
                     name_item = QTableWidgetItem(exercise_name)
-                    color = self.exercise_colors.get(exercise_name, "#3498db")
-                    name_item.setBackground(QColor(color).lighter(180))
+                    color = self.exercise_colors.get(exercise_code, self.exercise_colors.get(exercise_name, "#A3E635"))
+                    name_item.setForeground(QColor(color))
                     self.month_stats_table.setItem(row, 0, name_item)
                     
                     # Add count
@@ -381,8 +383,8 @@ class MonthStatsTab(QWidget):
                         # Exercise type
                         exercise_name = self.exercise_name_map[exercise_code]
                         name_item = QTableWidgetItem(exercise_name)
-                        color = self.exercise_colors.get(exercise_name, "#3498db")
-                        name_item.setBackground(QColor(color).lighter(180))
+                        color = self.exercise_colors.get(exercise_code, self.exercise_colors.get(exercise_name, "#A3E635"))
+                        name_item.setForeground(QColor(color))
                         self.month_stats_table.setItem(row, 0, name_item)
                         
                         # Completion count
