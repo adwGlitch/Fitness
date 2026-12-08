@@ -41,9 +41,13 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 2. Run FormFit AI
+### 2. Run FormFit AI (Desktop or Localhost Web)
 ```bash
+# Desktop PyQt5 App
 python run.py
+
+# Or host locally on http://127.0.0.1:8000 (Browser UI)
+python web_app.py
 ```
 
 ### 3. Run Automated Tests

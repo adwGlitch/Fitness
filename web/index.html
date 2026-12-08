@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FormFit AI — Train Smarter. Move Better.</title>
+  <link rel="icon" type="image/png" href="/assets/Logo.png" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body data-accent="lime">
+  <div class="app-shell">
+    <!-- Left Navigation Sidebar -->
+    <aside class="sidebar">
+      <div class="brand-header">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 38 38" width="38" height="38">
+            <rect x="1.5" y="1.5" width="35" height="35" rx="9" fill="#141A21" stroke="var(--accent)" stroke-width="1.6" />
+            <path d="M11 28 L11 10 L27 10 M11 19 L23 19" fill="none" stroke="var(--accent)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="25" cy="25" r="3" fill="#F5F7FA" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-name">FormFit AI</div>
+          <div class="brand-tagline" data-i18n="brand_tagline">Train Smarter. Move Better.</div>
+        </div>
+      </div>
+
+      <div class="sidebar-divider"></div>
+
+      <nav class="nav-list" aria-label="Main Navigation">
+        <button class="nav-btn active" data-page="dashboard" data-i18n="nav_dashboard">Dashboard</button>
+        <button class="nav-btn" data-page="training" data-i18n="nav_training">Live Training</button>
+        <button class="nav-btn" data-page="library" data-i18n="nav_library">Exercise Library</button>
+        <button class="nav-btn" data-page="history" data-i18n="nav_history">Workout History</button>
+        <button class="nav-btn" data-page="settings" data-i18n="nav_settings">Profile &amp; Settings</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="engine-pill" id="engineBadge">RTMPose • Balanced • CPU</div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-title" id="headerPageTitle">Dashboard</div>
+        <div class="topbar-actions">
+          <span class="pill-badge" id="profilePill">Athlete • General Fitness</span>
+          <button class="btn btn-small btn-secondary" id="langToggleBtn">EN / 中文</button>
+          <button class="btn btn-small btn-secondary" id="aboutBtn" data-i18n="about_btn">About FormFit AI</button>
+        </div>
+      </header>
+
+      <main class="page-host">
+        <!-- 1. DASHBOARD -->
+        <section class="page active" id="page-dashboard">
+          <div class="card hero-card">
+            <div class="hero-copy">
+              <div class="eyebrow" data-i18n="brand_tagline_upper">TRAIN SMARTER. MOVE BETTER.</div>
+              <h1 class="page-title" id="dashWelcomeTitle">Welcome back, Athlete</h1>
+              <p class="muted" id="dashWelcomeSub">Real-time pose tracking, repetition counting, and measurable posture feedback.</p>
+            </div>
+            <div class="hero-actions">
+              <button class="btn btn-secondary" data-nav="library" data-i18n="browse_exercises">Browse Exercises</button>
+              <button class="btn btn-primary" id="dashStartBtn" data-i18n="start_live_training">Start Live Training</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="card kpi-card">
+              <div class="kpi-label" data-i18n="kpi_reps">Today's Repetitions</div>
+              <div class="kpi-value accent" id="kpiReps">0</div>
+              <div class="kpi-sub" id="kpiRepsSub">0 / 0 daily target</div>
+            </div>
+            <div class="card kpi-card">
+              <div class="kpi-label" data-i18n="kpi_duration">Workout Duration</div>
+              <div class="kpi-value" id="kpiDuration">--:--</div>
+              <div class="kpi-sub" id="kpiDurationSub">0 recorded session(s) today</div>
+            </div>
+            <div class="card kpi-card">
+              <div class="kpi-label" data-i18n="kpi_calories">Calories (Estimate)</div>
+              <div class="kpi-value" id="kpiCalories">~0 kcal</div>
+              <div class="kpi-sub" data-i18n="kpi_cal_sub">Estimated from reps, duration &amp; weight</div>
+            </div>
+            <div class="card kpi-card">
+              <div class="kpi-label" data-i18n="kpi_weekly">Weekly Frequency</div>
+              <div class="kpi-value" id="kpiWeekly">0 / 5</div>
+              <div class="kpi-sub" id="kpiWeeklySub">0 active day(s) this week</div>
+            </div>
+          </div>
+
+          <div class="two-col-split">
+            <div class="card">
+              <div class="card-header">
+                <h2 class="section-title" data-i18n="weekly_overview">7-Day Activity Overview</h2>
+                <span class="pill-badge" data-i18n="daily_reps">Daily Repetitions</span>
+              </div>
+              <div id="dashWeeklyChart" class="chart-box"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2 class="section-title" data-i18n="personal_goals">Personal Fitness Goals</h2>
+                <button class="btn btn-small btn-secondary" data-nav="settings" data-i18n="edit_goals">Edit Goals</button>
+              </div>
+              <div id="dashGoalsList" class="stack-list"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="section-title" data-i18n="recent_history">Recent Workout History</h2>
+              <button class="btn btn-small btn-secondary" data-nav="history" data-i18n="view_all_history">View All History</button>
+            </div>
+            <div id="dashRecentList" class="stack-list"></div>
+          </div>
+        </section>
+
+        <!-- 2. LIVE TRAINING -->
+        <section class="page" id="page-training">
+          <div class="training-workspace">
+            <div class="video-shell">
+              <div class="video-header">
+                <div class="video-header-left">
+                  <span class="pill-accent" id="sessionStatePill">READY</span>
+                  <span class="section-title" data-i18n="live_camera_feed">Live Camera Feed</span>
+                  <span class="pill-badge" id="activeExerciseBadge">Squat</span>
+                </div>
+                <div class="video-header-right">
+                  <span class="pill-badge" id="fpsBadge">CAM 0.0 • AI --</span>
+                  <button class="btn btn-small btn-primary" id="connectCamBtn">Connect Camera</button>
+                  <button class="btn btn-small btn-secondary" id="browserCamBtn">Browser Cam</button>
+                  <label class="btn btn-small btn-secondary file-btn">
+                    <span data-i18n="open_video_file">Open Video</span>
+                    <input type="file" id="videoFileInput" accept="video/*" hidden />
+                  </label>
+                </div>
+              </div>
+
+              <div class="video-stage">
+                <img id="mjpegStream" alt="Live FormFit AI Pose Feed" hidden />
+                <img id="browserAnnotatedImg" alt="Browser Camera Pose Feed" hidden />
+                <video id="browserVideoEl" autoplay playsinline muted hidden></video>
+                <canvas id="browserCaptureCanvas" hidden></canvas>
+
+                <div class="video-placeholder" id="videoPlaceholder">
+                  <span class="pill-accent" id="placeholderBadge">CAMERA IDLE</span>
+                  <h3 id="placeholderTitle">Ready to Connect Camera</h3>
+                  <p id="placeholderDetail" class="muted">Click Connect Camera for local OpenCV capture, Browser Cam for WebRTC permission, or Open Video for offline analysis.</p>
+                  <div class="placeholder-actions">
+                    <button class="btn btn-primary" id="placeholderRetryBtn">Connect Camera</button>
+                    <button class="btn btn-secondary" id="placeholderBrowserBtn">Use Browser Camera</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Telemetry & AI Coach Rail -->
+            <aside class="telemetry-rail">
+              <div class="eyebrow" data-i18n="live_telemetry">LIVE TELEMETRY</div>
+
+              <div class="rail-top-grid">
+                <div class="recessed-tile center-tile">
+                  <div class="rail-label" data-i18n="repetitions">Repetitions</div>
+                  <div class="rep-counter" id="repCounter">0</div>
+                  <div class="incomplete-note" id="incompleteNote" hidden></div>
+                </div>
+                <div class="recessed-tile center-tile">
+                  <div class="rail-label" data-i18n="timer">TIMER</div>
+                  <div class="timer-readout" id="sessionTimer">00:00</div>
+                  <div class="angle-readout" id="angleReadout">--°</div>
+                </div>
+              </div>
+
+              <div class="recessed-tile">
+                <div class="rail-label" data-i18n="movement_status">Movement Status</div>
+                <div class="rail-value" id="movementStatus">Ready</div>
+              </div>
+
+              <div class="recessed-tile coach-card">
+                <div class="card-header compact">
+                  <span class="eyebrow">AI FORM COACH</span>
+                  <span class="pill-badge" id="coachStatusBadge">Ready</span>
+                </div>
+                <div class="coach-sub" data-i18n="measured_obs">Measured Observation</div>
+                <div class="coach-obs" id="coachObservation">Position yourself inside the camera frame to start tracking.</div>
+                <div class="coach-sub" data-i18n="coaching_guidance">Coaching Guidance</div>
+                <div class="coach-cue" id="coachSuggestion">Connect camera and press Start when ready.</div>
+              </div>
+
+              <div class="recessed-tile session-controls">
+                <button class="btn btn-primary full-width" id="startSessionBtn" data-i18n="start_btn">Start</button>
+                <div class="two-btn-row">
+                  <button class="btn btn-warning" id="pauseSessionBtn" disabled data-i18n="pause_btn">Pause</button>
+                  <button class="btn btn-danger" id="stopSessionBtn" disabled data-i18n="stop_btn">Stop &amp; Finish</button>
+                </div>
+                <div class="four-btn-row">
+                  <button class="btn btn-secondary" id="decRepBtn">-</button>
+                  <button class="btn btn-primary" id="incRepBtn">+</button>
+                  <button class="btn btn-secondary" id="resetRepBtn" data-i18n="reset_btn">Reset</button>
+                  <button class="btn btn-info" id="saveSetBtn" data-i18n="save_set_btn">Save Set</button>
+                </div>
+              </div>
+            </aside>
+          </div>
+
+          <!-- Bottom Hardware & Pose Dock -->
+          <div class="card control-dock">
+            <div class="dock-field">
+              <label for="trainExerciseSelect" data-i18n="exercise_lbl">Exercise</label>
+              <select id="trainExerciseSelect"></select>
+            </div>
+            <div class="dock-field">
+              <label for="trainModelSelect" data-i18n="model_lbl">Pose Model</label>
+              <select id="trainModelSelect">
+                <option value="lightweight">Lightweight</option>
+                <option value="balanced" selected>Balanced</option>
+                <option value="performance">Performance</option>
+              </select>
+            </div>
+            <div class="dock-field small">
+              <label for="trainCameraSelect" data-i18n="camera_lbl">Camera</label>
+              <select id="trainCameraSelect">
+                <option value="0">0</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+              </select>
+            </div>
+            <div class="dock-switches">
+              <label class="switch-row"><input type="checkbox" id="toggleSkeleton" checked /> <span data-i18n="skeleton_lbl">Skeleton</span></label>
+              <label class="switch-row"><input type="checkbox" id="toggleMirror" checked /> <span data-i18n="mirror_lbl">Mirror</span></label>
+              <label class="switch-row"><input type="checkbox" id="toggleRotate" /> <span data-i18n="vertical_lbl">Vertical</span></label>
+              <label class="switch-row"><input type="checkbox" id="toggleVoice" checked /> <span data-i18n="voice_lbl">Voice Coach</span></label>
+              <label class="switch-row"><input type="checkbox" id="toggleGpu" disabled /> <span data-i18n="gpu_lbl">GPU Mode</span></label>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. EXERCISE LIBRARY -->
+        <section class="page" id="page-library">
+          <div class="library-layout">
+            <div class="library-left">
+              <div class="card-header">
+                <div>
+                  <div class="eyebrow" data-i18n="movement_db">MOVEMENT DATABASE</div>
+                  <h1 class="page-title" data-i18n="nav_library">Exercise Library</h1>
+                </div>
+                <button class="btn btn-secondary" id="openCustomModalBtn" data-i18n="add_custom_ex">+ Add Custom Exercise</button>
+              </div>
+
+              <div class="filter-bar">
+                <input type="text" id="librarySearch" placeholder="Search exercises or muscle groups..." />
+                <div class="chip-row" id="categoryChips">
+                  <button class="chip active" data-cat="All">All</button>
+                  <button class="chip" data-cat="Lower Body">Lower Body</button>
+                  <button class="chip" data-cat="Upper Body">Upper Body</button>
+                  <button class="chip" data-cat="Core">Core</button>
+                  <button class="chip" data-cat="Custom">Custom</button>
+                </div>
+              </div>
+
+              <div class="exercise-grid" id="exerciseGrid"></div>
+            </div>
+
+            <aside class="card library-detail" id="exerciseDetailCard"></aside>
+          </div>
+        </section>
+
+        <!-- 4. WORKOUT HISTORY -->
+        <section class="page" id="page-history">
+          <div>
+            <div class="eyebrow" data-i18n="analytics_eyebrow">ANALYTICS &amp; PERFORMANCE</div>
+            <h1 class="page-title" data-i18n="nav_history">Workout History</h1>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="card kpi-card">
+              <div class="kpi-label" data-i18n="hist_total_reps">Lifetime Repetitions</div>
+              <div class="kpi-value accent" id="histTotalReps">0</div>
+              <div class="kpi-sub">Across all logged workouts</div>
+            </div>
+            <div class="card kpi-card">
+              <div class="kpi-label" data-i18n="hist_active_days">Active Training Days</div>
+              <div class="kpi-value" id="histActiveDays">0</div>
+              <div class="kpi-sub">Unique days with activity</div>
+            </div>
+            <div class="card kpi-card">
+              <div class="kpi-label" data-i18n="hist_sessions">Timed Sessions</div>
+              <div class="kpi-value" id="histSessions">0</div>
+              <div class="kpi-sub">Sessions with duration &amp; telemetry</div>
+            </div>
+            <div class="card kpi-card">
+              <div class="kpi-label" data-i18n="hist_duration">Recorded Duration</div>
+              <div class="kpi-value" id="histDuration">—</div>
+              <div class="kpi-sub">Measured active training time</div>
+            </div>
+          </div>
+
+          <div class="tab-bar">
+            <button class="tab-btn active" data-tab="sessions" data-i18n="tab_sessions">Sessions &amp; Trends</button>
+            <button class="tab-btn" data-tab="prs" data-i18n="tab_prs">Progress &amp; PRs</button>
+            <button class="tab-btn" data-tab="calendar" data-i18n="tab_calendar">Monthly Calendar &amp; Breakdown</button>
+          </div>
+
+          <div class="tab-pane active" id="tab-sessions">
+            <div class="card">
+              <div class="card-header">
+                <h2 class="section-title" data-i18n="hist_trend">Historical Activity Trend</h2>
+                <div class="chip-row" id="historyRangeChips">
+                  <button class="chip active" data-range="latest">Recent Active</button>
+                  <button class="chip" data-range="7">7D</button>
+                  <button class="chip" data-range="14">14D</button>
+                  <button class="chip" data-range="30">30D</button>
+                </div>
+              </div>
+              <div id="historyTrendChart" class="chart-box"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2 class="section-title" data-i18n="session_log">Session &amp; Daily Workout Log</h2>
+                <select id="historyExerciseFilter"></select>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Date / Time</th>
+                      <th>Exercise</th>
+                      <th>Reps</th>
+                      <th>Duration</th>
+                      <th>Avg Speed</th>
+                      <th>Consistency</th>
+                      <th>Calories (Est.)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="historyTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-pane" id="tab-prs">
+            <div class="pr-grid" id="prGrid"></div>
+          </div>
+
+          <div class="tab-pane" id="tab-calendar">
+            <div class="two-col-split">
+              <div class="card">
+                <div class="card-header">
+                  <h2 class="section-title" id="calendarMonthTitle">This Month</h2>
+                  <span class="pill-badge" id="calendarActiveDays">0 active days</span>
+                </div>
+                <div id="monthCalendarGrid" class="calendar-grid"></div>
+              </div>
+              <div class="card">
+                <div class="card-header">
+                  <h2 class="section-title">Exercise-wise Totals (All Time)</h2>
+                </div>
+                <div id="exerciseTotalsList" class="stack-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. PROFILE & SETTINGS -->
+        <section class="page" id="page-settings">
+          <div class="card-header">
+            <div>
+              <div class="eyebrow" data-i18n="settings_eyebrow">PERSONALIZATION &amp; PREFERENCES</div>
+              <h1 class="page-title" data-i18n="nav_settings">Profile &amp; Settings</h1>
+            </div>
+            <div class="topbar-actions">
+              <span id="settingsSavedNote" class="saved-note"></span>
+              <button class="btn btn-primary" id="saveSettingsBtn" data-i18n="save_prefs">Save Preferences</button>
+            </div>
+          </div>
+
+          <div class="two-col-split">
+            <div class="stack-col">
+              <div class="card">
+                <h2 class="section-title" data-i18n="user_profile">User Profile</h2>
+                <div class="form-grid">
+                  <label>Display Name <input type="text" id="setDisplayName" /></label>
+                  <label>Primary Fitness Goal
+                    <select id="setFitnessGoal">
+                      <option>General Fitness</option>
+                      <option>Build Strength</option>
+                      <option>Improve Endurance</option>
+                      <option>Mobility &amp; Form</option>
+                    </select>
+                  </label>
+                  <label>Measurement Units
+                    <select id="setUnits">
+                      <option value="metric">Metric (kg, deg)</option>
+                      <option value="imperial">Imperial (lbs, deg)</option>
+                    </select>
+                  </label>
+                  <label>Body Weight (for calorie est.) <input type="number" id="setBodyWeight" min="30" max="500" step="0.5" /></label>
+                  <label>Weekly Training Frequency (days) <input type="number" id="setWeeklyDays" min="1" max="7" /></label>
+                </div>
+                <div class="sub-label">Preferred Exercises (prioritized on Dashboard)</div>
+                <div class="checkbox-grid" id="setPreferredExercises"></div>
+              </div>
+
+              <div class="card">
+                <h2 class="section-title" data-i18n="theme_prefs">Theme &amp; Application Preferences</h2>
+                <div class="form-grid">
+                  <label>Theme Accent
+                    <select id="setThemeAccent">
+                      <option value="lime">Charcoal &amp; Electric Lime (Default)</option>
+                      <option value="emerald">Charcoal &amp; Emerald Green</option>
+                      <option value="cyan">Charcoal &amp; Ice Cyan</option>
+                    </select>
+                  </label>
+                  <label>Interface Language
+                    <select id="setLanguage">
+                      <option value="en">English</option>
+                      <option value="zh">中文 (Chinese)</option>
+                    </select>
+                  </label>
+                </div>
+                <label class="switch-row"><input type="checkbox" id="setSoundEffects" /> <span>Repetition &amp; Milestone Sound Effects</span></label>
+                <div class="voice-setting-row">
+                  <label class="switch-row"><input type="checkbox" id="setVoiceGuidance" /> <span>AI Voice Guidance Cues</span></label>
+                  <button class="btn btn-small btn-secondary" id="testVoiceBtn">Test Voice</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="stack-col">
+              <div class="card">
+                <h2 class="section-title" data-i18n="camera_settings">Camera &amp; Pose Engine Settings</h2>
+                <div class="form-grid">
+                  <label>Default Camera Device
+                    <select id="setCameraId">
+                      <option value="0">Camera 0 (Primary)</option>
+                      <option value="1">Camera 1 (Secondary)</option>
+                      <option value="2">Camera 2 (External)</option>
+                    </select>
+                  </label>
+                  <label>RTMPose Model Mode
+                    <select id="setModelMode">
+                      <option value="lightweight">Lightweight (Fastest CPU)</option>
+                      <option value="balanced">Balanced (Recommended)</option>
+                      <option value="performance">Performance (Highest Detail)</option>
+                    </select>
+                  </label>
+                </div>
+                <label class="switch-row"><input type="checkbox" id="setMirrorMode" /> <span>Mirror Camera Preview</span></label>
+                <label class="switch-row"><input type="checkbox" id="setShowSkeleton" /> <span>Show Pose Skeleton Overlay</span></label>
+                <label class="switch-row"><input type="checkbox" id="setRotationMode" /> <span>Portrait 90° Camera Rotation</span></label>
+                <label class="switch-row"><input type="checkbox" id="setGpuMode" /> <span>CUDA GPU Acceleration (if available)</span></label>
+              </div>
+
+              <div class="card">
+                <h2 class="section-title" data-i18n="daily_targets">Daily Repetition Targets</h2>
+                <div class="goals-edit-grid" id="setDailyGoalsGrid"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Session Summary Modal -->
+  <div class="modal-backdrop" id="summaryModal" hidden>
+    <div class="modal-card">
+      <div class="eyebrow">SESSION INTELLIGENCE</div>
+      <h2 class="page-title" id="sumExerciseName">Squat</h2>
+      <div class="pill-accent" id="sumPrBanner" hidden>Personal Best! You beat your previous record.</div>
+      <div class="summary-kpis" id="sumKpiGrid"></div>
+      <div class="recessed-tile" id="sumInsights"></div>
+      <p class="muted small-note">Note: Calories are estimates based on movement metrics. Form insights reflect measured joint angles only and are not medical advice.</p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="sumDiscardBtn">Discard</button>
+        <button class="btn btn-primary" id="sumSaveBtn">Save to History</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Exercise Modal -->
+  <div class="modal-backdrop" id="customExModal" hidden>
+    <div class="modal-card">
+      <div class="eyebrow">CUSTOM EXERCISE BUILDER</div>
+      <h2 class="page-title">Add Custom Exercise</h2>
+      <div class="form-grid">
+        <label>Exercise ID <input type="text" id="custCode" placeholder="e.g. hammer_curl" /></label>
+        <label>English Name <input type="text" id="custNameEn" placeholder="e.g. Hammer Curl" /></label>
+        <label>Chinese Name <input type="text" id="custNameZh" placeholder="e.g. 锤式弯举" /></label>
+        <label>Down Threshold (°) <input type="number" id="custDown" value="155" min="10" max="180" /></label>
+        <label>Up Threshold (°) <input type="number" id="custUp" value="60" min="10" max="180" /></label>
+        <label>Joint Preset
+          <select id="custJointPreset">
+            <option value="arm">Arm / Elbow (5,7,9 &amp; 6,8,10)</option>
+            <option value="shoulder">Shoulder (11,5,7 &amp; 12,6,8)</option>
+            <option value="leg">Leg / Knee (11,13,15 &amp; 12,14,16)</option>
+            <option value="torso">Torso / Hip (5,11,15 &amp; 6,12,16)</option>
+          </select>
+        </label>
+      </div>
+      <label class="switch-row"><input type="checkbox" id="custIsLeg" /> <span>Independent Left/Right Leg Counting</span></label>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="custCancelBtn">Cancel</button>
+        <button class="btn btn-primary" id="custSaveBtn">Save Exercise</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- About Modal -->
+  <div class="modal-backdrop" id="aboutModal" hidden>
+    <div class="modal-card">
+      <div class="eyebrow">ABOUT</div>
+      <h2 class="page-title">FormFit AI — Train Smarter. Move Better.</h2>
+      <p class="muted">An intelligent AI fitness assistant powered by local CPU-compatible RTMPose pose tracking, joint-angle telemetry, real-time coaching cues, and persistent analytics.</p>
+      <div class="recessed-tile">
+        <strong>Open-Source Attribution (MIT License)</strong>
+        <p class="muted">Built upon the open-source pose detection and exercise-counting engine of <a href="https://github.com/yo-WASSUP/Good-GYM" target="_blank" rel="noopener">Good-GYM</a> by Spike Don and <a href="https://github.com/Tau-J/rtmlib" target="_blank" rel="noopener">rtmlib / RTMPose</a>.</p>
+        <p class="muted small-note">Disclaimer: FormFit AI provides general fitness movement guidance based on camera angle heuristics and does not diagnose injuries or medical conditions.</p>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="aboutCloseBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
+

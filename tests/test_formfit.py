@@ -281,6 +281,85 @@ class TestWebcamAndGUI(unittest.TestCase):
         app.processEvents()
 
 
+class TestLocalhostWebRuntime(unittest.TestCase):
+    """Verify web_app.FormFitWebRuntime engine integration without probing sockets."""
+
+    def test_web_runtime_session_and_frame_processing(self):
+        import cv2
+        from web_app import FormFitWebRuntime
+
+        rt = FormFitWebRuntime()
+        dash = rt.get_dashboard_data()
+        self.assertIn("today", dash)
+        self.assertGreaterEqual(len(dash["exercises"]), 11)
+
+        hist = rt.get_history_data("latest")
+        self.assertGreater(hist["lifetime"]["total_reps"], 0)
+        self.assertIn("squat", hist["personal_records"])
+
+        st = rt.start_session()
+        self.assertEqual(st["session_state"], "active")
+        rt.adjust_counter(3)
+        st = rt.toggle_pause_session()
+        self.assertEqual(st["session_state"], "paused")
+
+        blank = np.zeros((360, 640, 3), dtype=np.uint8)
+        ok, jpg = cv2.imencode(".jpg", blank)
+        self.assertTrue(ok)
+        out_jpg = rt.process_uploaded_frame(jpg.tobytes())
+        self.assertIsNotNone(out_jpg)
+
+        summary = rt.build_stop_summary()
+        self.assertEqual(summary["reps"], 3)
+        rt.reset_session()
+        rt.voice_coach.shutdown()
+
+    def test_http_handler_routes(self):
+        import threading
+        import urllib.request
+        from http.server import ThreadingHTTPServer
+        from web_app import FormFitWebRuntime, make_handler
+
+        rt = FormFitWebRuntime()
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(rt))
+        port = srv.server_address[1]
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            for path in ("/", "/styles.css", "/app.js", "/assets/Logo.png"):
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=5) as resp:
+                    self.assertEqual(resp.status, 200)
+                    self.assertGreater(len(resp.read()), 0)
+
+            for path in ("/api/dashboard", "/api/exercises", "/api/history", "/api/profile", "/api/state"):
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=5) as resp:
+                    self.assertEqual(resp.status, 200)
+                    payload = json.loads(resp.read().decode("utf-8"))
+                    self.assertIsInstance(payload, dict)
+
+            for path, body in (
+                ("/api/session/start", {}),
+                ("/api/session/adjust", {"delta": 2}),
+                ("/api/session/pause", {}),
+                ("/api/session/stop", {}),
+                ("/api/session/reset", {}),
+            ):
+                req = urllib.request.Request(
+                    f"http://127.0.0.1:{port}{path}",
+                    data=json.dumps(body).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=5) as resp:
+                    self.assertEqual(resp.status, 200)
+                    payload = json.loads(resp.read().decode("utf-8"))
+                    self.assertIsInstance(payload, dict)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+            rt.voice_coach.shutdown()
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
 

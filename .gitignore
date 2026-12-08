@@ -79,6 +79,7 @@ coverage.xml
 *.bak
 *.swp
 *.swo
+data/user_profile.json
 
 # Local config
 .env
